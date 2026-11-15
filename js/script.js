@@ -12,6 +12,7 @@ const scoreText = document.createElement('span');
 scoreText.textContent = 'Счёт: ';
 
 const scoreValue = document.createElement('span');
+scoreValue.className = 'score-value';
 scoreValue.textContent = '0';
 
 scoreBlock.append(scoreText, scoreValue);
@@ -59,22 +60,13 @@ const saveRecordButton = document.createElement('button');
 saveRecordButton.type = 'submit';
 saveRecordButton.textContent = 'Сохранить результат';
 
-recordForm.append(
-    playerNameLabel,
-    playerNameInput,
-    saveRecordButton
-);
+recordForm.append(playerNameLabel, playerNameInput, saveRecordButton);
 
 const gameOverRestartButton = document.createElement('button');
 gameOverRestartButton.type = 'button';
 gameOverRestartButton.textContent = 'Начать заново';
 
-gameOverMessage.append(
-    gameOverTitle,
-    recordForm,
-    gameOverRestartButton
-);
-
+gameOverMessage.append(gameOverTitle, recordForm, gameOverRestartButton);
 boardContainer.append(board, gameOverMessage);
 
 const mobileControls = document.createElement('div');
@@ -83,30 +75,10 @@ mobileControls.setAttribute('role', 'group');
 mobileControls.setAttribute('aria-label', 'Управление игрой');
 
 const controlButtons = [
-    {
-        direction: 'up',
-        text: '↑',
-        className: 'control-up',
-        label: 'Вверх'
-    },
-    {
-        direction: 'left',
-        text: '←',
-        className: 'control-left',
-        label: 'Влево'
-    },
-    {
-        direction: 'down',
-        text: '↓',
-        className: 'control-down',
-        label: 'Вниз'
-    },
-    {
-        direction: 'right',
-        text: '→',
-        className: 'control-right',
-        label: 'Вправо'
-    }
+    { direction: 'up', text: '↑', className: 'control-up', label: 'Вверх' },
+    { direction: 'left', text: '←', className: 'control-left', label: 'Влево' },
+    { direction: 'down', text: '↓', className: 'control-down', label: 'Вниз' },
+    { direction: 'right', text: '→', className: 'control-right', label: 'Вправо' }
 ];
 
 controlButtons.forEach(function(control) {
@@ -153,7 +125,6 @@ columnNames.forEach(function(name) {
 tableHead.append(headerRow);
 
 const tableBody = document.createElement('tbody');
-
 leaderboardTable.append(tableHead, tableBody);
 
 const emptyRecordsMessage = document.createElement('p');
@@ -184,6 +155,7 @@ let gameOver = false;
 let previousState = null;
 let recordSaved = false;
 let records = [];
+let isAnimating = false;
 
 function updateMobileControls() {
     mobileControls.hidden = gameOver || leaderboardDialog.open;
@@ -249,9 +221,7 @@ function loadGame() {
 
 function loadRecords() {
     try {
-        const savedRecords = JSON.parse(
-            localStorage.getItem('game2048Leaderboard')
-        );
+        const savedRecords = JSON.parse(localStorage.getItem('game2048Leaderboard'));
 
         if (Array.isArray(savedRecords)) {
             records = savedRecords.filter(function(record) {
@@ -309,27 +279,20 @@ function saveRecord(event) {
         return;
     }
 
-    const newRecord = {
+    records.push({
         name: playerName,
         score: score,
         date: new Date().toLocaleDateString('ru-RU')
-    };
-
-    records.push(newRecord);
+    });
 
     records.sort(function(a, b) {
         return b.score - a.score;
     });
 
     records = records.slice(0, 10);
-
-    localStorage.setItem(
-        'game2048Leaderboard',
-        JSON.stringify(records)
-    );
+    localStorage.setItem('game2048Leaderboard', JSON.stringify(records));
 
     recordSaved = true;
-
     updateGameOver();
     renderLeaderboard();
     saveGame();
@@ -345,16 +308,17 @@ function addRandomTile() {
     }
 
     if (emptyCells.length === 0) {
-        return;
+        return -1;
     }
 
     const randomIndex = Math.floor(Math.random() * emptyCells.length);
     const cellIndex = emptyCells[randomIndex];
 
     cells[cellIndex] = Math.random() < 0.5 ? 2 : 4;
+    return cellIndex;
 }
 
-function renderBoard() {
+function renderBoard(newTiles = [], mergedTiles = []) {
     board.replaceChildren();
 
     for (let i = 0; i < cells.length; i++) {
@@ -363,6 +327,15 @@ function renderBoard() {
 
         if (cells[i] !== 0) {
             cell.textContent = cells[i];
+            cell.dataset.value = cells[i];
+
+            if (newTiles.includes(i)) {
+                cell.classList.add('tile-new');
+            }
+
+            if (mergedTiles.includes(i)) {
+                cell.classList.add('tile-merged');
+            }
         }
 
         board.append(cell);
@@ -386,18 +359,23 @@ function getCellIndex(line, position, direction) {
 }
 
 function mergeLine(line) {
-    const mergedLine = line.filter(function(value) {
-        return value !== 0;
-    });
+    const tiles = [];
+
+    for (let i = 0; i < line.length; i++) {
+        if (line[i] !== 0) {
+            tiles.push({ value: line[i], positions: [i] });
+        }
+    }
 
     let earnedPoints = 0;
     let i = 0;
 
-    while (i < mergedLine.length - 1) {
-        if (mergedLine[i] === mergedLine[i + 1]) {
-            mergedLine[i] *= 2;
-            earnedPoints += mergedLine[i];
-            mergedLine.splice(i + 1, 1);
+    while (i < tiles.length - 1) {
+        if (tiles[i].value === tiles[i + 1].value) {
+            tiles[i].value *= 2;
+            earnedPoints += tiles[i].value;
+            tiles[i].positions = tiles[i].positions.concat(tiles[i + 1].positions);
+            tiles.splice(i + 1, 1);
 
             if (i > 0) {
                 i--;
@@ -407,13 +385,31 @@ function mergeLine(line) {
         }
     }
 
-    while (mergedLine.length < 4) {
-        mergedLine.push(0);
-    }
+    const newLine = new Array(4).fill(0);
+    const movements = [];
+    const mergedPositions = [];
+
+    tiles.forEach(function(tile, position) {
+        newLine[position] = tile.value;
+
+        if (tile.positions.length > 1) {
+            mergedPositions.push(position);
+        }
+
+        tile.positions.forEach(function(start) {
+            movements.push({
+                from: start,
+                to: position,
+                value: line[start]
+            });
+        });
+    });
 
     return {
-        line: mergedLine,
-        points: earnedPoints
+        line: newLine,
+        points: earnedPoints,
+        movements: movements,
+        mergedPositions: mergedPositions
     };
 }
 
@@ -455,37 +451,120 @@ function updateGameOver() {
     updateMobileControls();
 }
 
-function checkGameOver() {
-    if (isGameOver()) {
-        gameOver = true;
-        undoButton.disabled = true;
-        updateGameOver();
+function finishMove(newTiles, mergedTiles) {
+    isAnimating = false;
+    restartButton.disabled = false;
+    undoButton.disabled = gameOver || previousState === null;
+    scoreValue.textContent = score;
+
+    renderBoard(newTiles, mergedTiles);
+    updateGameOver();
+
+    if (mergedTiles.length > 0) {
+        scoreValue.classList.remove('score-updated');
+        void scoreValue.offsetWidth;
+        scoreValue.classList.add('score-updated');
     }
 }
 
+function animateMovement(movements, newTiles, mergedTiles) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        finishMove(newTiles, mergedTiles);
+        return;
+    }
+
+    isAnimating = true;
+    restartButton.disabled = true;
+    undoButton.disabled = true;
+
+    const oldCells = board.querySelectorAll('.cell');
+    const animationLayer = document.createElement('div');
+    animationLayer.className = 'animation-layer';
+
+    board.classList.add('is-moving');
+    board.append(animationLayer);
+
+    const animations = [];
+
+    movements.forEach(function(movement) {
+        const startCell = oldCells[movement.from];
+        const finishCell = oldCells[movement.to];
+
+        const movingTile = document.createElement('div');
+        movingTile.className = 'moving-tile';
+        movingTile.dataset.value = movement.value;
+        movingTile.textContent = movement.value;
+        movingTile.setAttribute('aria-hidden', 'true');
+
+        movingTile.style.left = startCell.offsetLeft + 'px';
+        movingTile.style.top = startCell.offsetTop + 'px';
+        movingTile.style.width = startCell.offsetWidth + 'px';
+        movingTile.style.height = startCell.offsetHeight + 'px';
+
+        animationLayer.append(movingTile);
+
+        if (movement.from !== movement.to) {
+            const x = finishCell.offsetLeft - startCell.offsetLeft;
+            const y = finishCell.offsetTop - startCell.offsetTop;
+
+            const animation = movingTile.animate(
+                [
+                    { transform: 'translate(0px, 0px)' },
+                    { transform: 'translate(' + x + 'px, ' + y + 'px)' }
+                ],
+                {
+                    duration: 230,
+                    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    fill: 'forwards'
+                }
+            );
+
+            animations.push(animation.finished);
+        }
+    });
+
+    Promise.all(animations).then(function() {
+        animationLayer.remove();
+        board.classList.remove('is-moving');
+        finishMove(newTiles, mergedTiles);
+    });
+}
+
 function moveTiles(direction) {
-    if (gameOver || leaderboardDialog.open) {
+    if (gameOver || leaderboardDialog.open || isAnimating) {
         return;
     }
 
     const newCells = new Array(16).fill(0);
+    const movements = [];
+    const mergedTiles = [];
     let earnedPoints = 0;
 
     for (let i = 0; i < 4; i++) {
         const line = [];
 
         for (let j = 0; j < 4; j++) {
-            const index = getCellIndex(i, j, direction);
-            line.push(cells[index]);
+            line.push(cells[getCellIndex(i, j, direction)]);
         }
 
         const result = mergeLine(line);
         earnedPoints += result.points;
 
         for (let j = 0; j < 4; j++) {
-            const index = getCellIndex(i, j, direction);
-            newCells[index] = result.line[j];
+            newCells[getCellIndex(i, j, direction)] = result.line[j];
         }
+
+        result.movements.forEach(function(movement) {
+            movements.push({
+                from: getCellIndex(i, movement.from, direction),
+                to: getCellIndex(i, movement.to, direction),
+                value: movement.value
+            });
+        });
+
+        result.mergedPositions.forEach(function(position) {
+            mergedTiles.push(getCellIndex(i, position, direction));
+        });
     }
 
     const hasChanged = newCells.some(function(value, index) {
@@ -505,21 +584,23 @@ function moveTiles(direction) {
     score += earnedPoints;
 
     const newTilesCount = Math.floor(Math.random() * 2) + 1;
+    const newTiles = [];
 
     for (let i = 0; i < newTilesCount; i++) {
-        addRandomTile();
+        const index = addRandomTile();
+
+        if (index !== -1) {
+            newTiles.push(index);
+        }
     }
 
-    scoreValue.textContent = score;
-    undoButton.disabled = false;
-
-    renderBoard();
-    checkGameOver();
+    gameOver = isGameOver();
     saveGame();
+    animateMovement(movements, newTiles, mergedTiles);
 }
 
 function undoMove() {
-    if (previousState === null || gameOver || leaderboardDialog.open) {
+    if (previousState === null || gameOver || leaderboardDialog.open || isAnimating) {
         return;
     }
 
@@ -535,6 +616,10 @@ function undoMove() {
 }
 
 function startNewGame() {
+    if (isAnimating) {
+        return;
+    }
+
     cells = new Array(16).fill(0);
     score = 0;
     gameOver = false;
@@ -546,13 +631,14 @@ function startNewGame() {
     undoButton.disabled = true;
 
     const startTiles = Math.floor(Math.random() * 3) + 1;
+    const newTiles = [];
 
     for (let i = 0; i < startTiles; i++) {
-        addRandomTile();
+        newTiles.push(addRandomTile());
     }
 
     updateGameOver();
-    renderBoard();
+    renderBoard(newTiles);
     saveGame();
 }
 
