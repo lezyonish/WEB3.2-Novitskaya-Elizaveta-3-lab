@@ -1,4 +1,3 @@
-
 const app = document.createElement('main');
 app.className = 'app';
 

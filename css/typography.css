@@ -1,0 +1,64 @@
+@font-face {
+    font-family: "GNF";
+    src: url("../fonts/gnf/GNF.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+body,
+.app,
+.app *,
+.leaderboard-dialog,
+.leaderboard-dialog * {
+    font-family: "GNF", Arial, sans-serif;
+    font-weight: 400;
+    font-synthesis: none;
+}
+
+.app h1 {
+    font-weight: 400;
+    -webkit-text-stroke: 0.25px currentColor;
+}
+
+.cell,
+.moving-tile {
+    font-weight: 400;
+    -webkit-text-stroke: 0.2px currentColor;
+}
+
+.score-block,
+.score-value {
+    font-weight: 400;
+    -webkit-text-stroke: 0.15px currentColor;
+}
+
+.app > button,
+.record-form button,
+.game-over-message > button,
+.leaderboard-dialog button {
+    font-weight: 400;
+    -webkit-text-stroke: 0.15px currentColor;
+}
+
+.record-form input,
+.record-form label {
+    font-weight: 400;
+    -webkit-text-stroke: 0.1px currentColor;
+}
+
+.leaderboard-dialog h2,
+.game-over-message h2 {
+    font-weight: 400;
+    -webkit-text-stroke: 0.2px currentColor;
+}
+
+.leaderboard-table th,
+.leaderboard-table td {
+    font-weight: 400;
+    -webkit-text-stroke: 0.1px currentColor;
+}
+
+.mobile-controls button {
+    font-weight: 400;
+}
