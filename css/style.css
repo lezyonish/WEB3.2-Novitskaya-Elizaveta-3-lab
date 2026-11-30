@@ -697,12 +697,3 @@ body {
         margin-top: 17px;
     }
 }
-
-@media (prefers-reduced-motion: reduce) {
-    .tile-new,
-    .tile-merged,
-    .tile-merged::after,
-    .score-updated {
-        animation: none;
-    }
-}

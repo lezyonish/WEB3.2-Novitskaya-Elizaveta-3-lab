@@ -2,7 +2,7 @@ const app = document.createElement('main');
 app.className = 'app';
 
 const title = document.createElement('h1');
-title.textContent = '2048 minecraft';
+title.textContent = '2048';
 
 const scoreBlock = document.createElement('div');
 scoreBlock.className = 'score-block';
@@ -467,10 +467,6 @@ function finishMove(newTiles, mergedTiles) {
 }
 
 function animateMovement(movements, newTiles, mergedTiles) {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        finishMove(newTiles, mergedTiles);
-        return;
-    }
 
     isAnimating = true;
     restartButton.disabled = true;
