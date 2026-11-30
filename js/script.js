@@ -2,7 +2,7 @@ const app = document.createElement('main');
 app.className = 'app';
 
 const title = document.createElement('h1');
-title.textContent = '2048';
+title.textContent = '2048 minecraft';
 
 const scoreBlock = document.createElement('div');
 scoreBlock.className = 'score-block';
